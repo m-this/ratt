@@ -604,6 +604,18 @@ func normalizeSbuildDist(dist string) string {
 	return dist
 }
 
+func shellQuote(arg string) string {
+	return "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
+}
+
+func shellJoin(cmd []string) string {
+	quoted := make([]string, len(cmd))
+	for i, arg := range cmd {
+		quoted[i] = shellQuote(arg)
+	}
+	return strings.Join(quoted, " ")
+}
+
 func buildPackages(builder *sbuild, rebuild map[string][]version.Version, numJobs int) (map[string]*buildResult, []dryRunBuild) {
 	var eg errgroup.Group
 	eg.SetLimit(numJobs)
@@ -638,7 +650,7 @@ func buildPackages(builder *sbuild, rebuild map[string][]version.Version, numJob
 				dryRunBuilds = append(dryRunBuilds, dryRunBuild{
 					Package:       src,
 					Version:       newest.String(),
-					SbuildCommand: strings.Join(cmd, " "),
+					SbuildCommand: shellJoin(cmd),
 				})
 			}
 			return nil
